@@ -29,25 +29,27 @@ AI-Implement uses a GitHub App — not a personal access token — to authentica
   </Step>
 
   <Step title="Set repository permissions">
-    Under **Repository permissions**, configure the following:
+    Under **Repository permissions**, set each of the following, and leave every other permission at its default (no access).
 
-    | Permission | Level |
-    |---|---|
-    | Actions | Read and write |
-    | Checks | Read-only |
-    | Contents | Read and write |
-    | Issues | Read and write |
-    | Pull requests | Read and write |
-    | Workflows | Read and write |
+    | Permission | Level | Used for |
+    |---|---|---|
+    | Actions | Read and write | Dispatching GitHub Actions runs and reading their status |
+    | Checks | Read-only | Reading a pull request's check runs for post-push review and auto-merge |
+    | Commit statuses | Read and write | Posting the knowledge graph dry-run status, and reading the published-image status for self-deploy |
+    | Contents | Read and write | Cloning the repository and pushing a run's branch |
+    | Issues | Read and write | Posting pull request comments and adding the `/ai-implement` reactions |
+    | Metadata | Read-only | Reading repository metadata, which every other repository read depends on |
+    | Pull requests | Read and write | Opening and updating a run's pull request |
+    | Workflows | Read and write | Syncing workflow files, and pushing runs that change a workflow file |
 
-    AI-Implement reads check runs to wait for an external review, to see failing CI, and to decide auto-merge.
+    Every permission except **Checks** and **Commit statuses** is required: without any one of them a run cannot dispatch, clone, or open its pull request.
 
-    Without the **Checks** permission, post-push review cannot read check runs, and each run stops with [`CHECKS_PERMISSION_DENIED`](/latest/reference/run-statuses#the-review-cannot-read-check-runs).
+    **Checks** and **Commit statuses** are optional — each enables only the feature named beside it, so grant it when your deployment uses that feature.
 
-    Leave all other permissions at their defaults (no access).
+    Both **Actions** and **Workflows** must be set together for GitHub Actions runs to work: **Workflows** lets the orchestrator write workflow files into a target repo, and **Actions** lets it dispatch and read those runs.
 
     <Warning>
-      Both **Actions** and **Workflows** permissions are needed for GitHub Actions to function. **Workflows** allows `sync-workflow.yml` to write workflows to target repos, and **Actions** allows the orchestrator to run those workflows.
+      Without the **Checks** permission, post-push review cannot read check runs, and each run stops with [`CHECKS_PERMISSION_DENIED`](/latest/reference/run-statuses#the-review-cannot-read-check-runs).
     </Warning>
   </Step>
 
@@ -68,14 +70,17 @@ AI-Implement uses a GitHub App — not a personal access token — to authentica
         - Set the webhook URL to `https://<your-orchestrator>/api/github/webhook`
         - Create a secret you also set as `GITHUB_WEBHOOK_SECRET` on the orchestrator
 
-        Under **Subscribe to events**, tick:
+        Under **Subscribe to events**, tick each of these. The **Needs** column is the repository permission GitHub requires before it offers the event, so set permissions first.
 
-        - Issue comment
-        - Pull request
-        - Pull request review
-        - Pull request review comment
+        | Event | Needs | What it starts | If you don't subscribe |
+        |---|---|---|---|
+        | Issue comment | Issues | Handling `/ai-implement` comments, and a fix run from a review summary comment | Nothing starts — there is no poll fallback |
+        | Pull request | Pull requests | The Claude review on a new or updated pull request, the knowledge graph's pull request check, and merge-to-Done reconciliation | A merged or closed pull request is handled only at the next poll, the Claude review starts only at the poll repair, and the knowledge graph's pull request check never runs |
+        | Pull request review | Pull requests | A fix run when a review requests changes | Nothing starts — there is no poll fallback |
+        | Pull request review comment | Pull requests | A fix run from a review bot's inline finding | Nothing starts — there is no poll fallback |
+        | Push | Contents | Self-deploy's availability refresh | Self-deploy notices a new commit only at its next poll |
 
-        The event list only offers what your repository permissions allow, so all four appear because **Issues** and **Pull requests** are already set. If you're revisiting an existing App and an event is missing, check its permissions first.
+        If you're revisiting an existing App and an event is missing, grant the permission in its **Needs** column first.
       </Tab>
     </Tabs>
   </Step>
@@ -107,17 +112,17 @@ AI-Implement uses a GitHub App — not a personal access token — to authentica
   </Step>
 </Steps>
 
-## Add the Checks permission to an installed App
+## Add a permission or event to an installed App
 
-A change to App permissions does not take effect until each installation accepts it.
+A change to an App's permissions or event subscriptions does not take effect until each installation accepts it.
 
 <Steps>
-  <Step title="Set the permission in App settings">
-    In the App settings, set **Checks** to **Read-only**, then save.
+  <Step title="Set it in App settings">
+    In the App settings, add the permission at the level you need, or tick the event under **Subscribe to events**, then save. A new event needs its permission granted first — GitHub only offers an event once the permission it requires is set.
   </Step>
 
-  <Step title="Accept the new permission on the installation">
-    The organization owner opens the installation, then selects **Review request** and **Accept new permissions**.
+  <Step title="Accept the change on the installation">
+    The installation owner opens the installation, then selects **Review request** and **Accept new permissions**.
   </Step>
 </Steps>
 

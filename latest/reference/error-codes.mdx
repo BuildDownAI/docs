@@ -132,10 +132,10 @@ A runner reports the status of a single pipeline step.
 
 ### `POST /api/github/webhook`
 
-GitHub notifies the orchestrator of pull-request events.
+GitHub delivers webhook events here. The orchestrator acts on five: `pull_request`, `pull_request_review`, `pull_request_review_comment`, `issue_comment`, and `push`. See [the events the GitHub App subscribes to](/latest/setup/github-app) for what each one drives.
 
 <Note>
-    Events that don't match a merged pull request return `200` and are ignored.
+    An event the orchestrator does not act on — or one of these five that carries nothing to act on — returns `200` and is ignored.
 </Note>
 
 | HTTP | `error` | Condition |
