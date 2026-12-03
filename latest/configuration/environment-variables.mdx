@@ -148,10 +148,18 @@ Do not put `OPENAI_API_KEY`, `CHATGPT_PLAN_ACCESS_TOKEN`, or copied session data
     <ParamField body="GITHUB_WEBHOOK_SECRET" type="string">
       HMAC-SHA256 secret used to validate incoming GitHub webhook payloads. Set the same value on the GitHub App's webhook configuration, pointed at `https://<orchestrator-host>/api/github/webhook`.
 
-      Leaving it unset disables every webhook-driven behavior: automatic follow-up runs when a reviewer leaves blocking feedback, the faster merge-to-Done path, and — for target repos on the current workflow generation — handling of `/ai-implement` PR comments. Those repos have no fallback for the comment trigger once this secret is missing, since the orchestrator's webhook is the only thing listening for it. A poll-based path still moves merged PRs to Done without the webhook, just on a slower cadence.
+      Leaving it unset disables every webhook-driven behavior:
+
+      - Automatic follow-up runs when a reviewer requests changes or leaves blocking review comments
+      - The Claude review that starts when a pull request opens or updates
+      - Handling of `/ai-implement` PR comments, for target repos on the current workflow generation
+      - The faster merge-to-Done path
+      - Self-deploy's push-triggered availability refresh
+
+      The follow-up runs and the `/ai-implement` trigger have no fallback — the orchestrator's webhook is the only thing listening for them. The merge-to-Done path, the Claude review, and self-deploy's refresh still run on the poll cycle without the webhook, just on a slower cadence.
 
       <Note>
-        The webhook also needs the right event subscriptions to deliver anything; see [Create a GitHub App](/latest/setup/github-app).
+        The webhook also needs the right event subscriptions to deliver anything; see [the events it listens for](/latest/setup/github-app).
       </Note>
     </ParamField>
 
